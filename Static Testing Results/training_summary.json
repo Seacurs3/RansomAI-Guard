@@ -1,0 +1,22 @@
+{
+  "ram_budget_gb": 28.0,
+  "training_info": {
+    "rf": {
+      "total_samples": 1400000,
+      "train_samples": 1120000,
+      "test_samples": 280000,
+      "split": "80/20"
+    }
+  },
+  "results": {
+    "Random Forest": {
+      "accuracy": 0.987654,
+      "f1_macro": 0.987653,
+      "precision": 0.987673,
+      "recall": 0.987652,
+      "auc_roc": 0.999009
+    }
+  },
+  "params_source": "hard-coded",
+  "n_optuna_trials": 0
+}

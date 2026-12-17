@@ -1,0 +1,17 @@
+2026-04-14 15:14:07,009 - INFO - Skipping tuning — using hard-coded best configs
+2026-04-14 15:14:07,009 - INFO - Loading full test set (X_test.dat) into RAM …
+2026-04-14 15:14:11,810 - INFO -   Test: 720,000 samples  benign=360,000  malware=360,000
+2026-04-14 15:14:11,810 - INFO - 
+── LightGBM full retrain ──
+2026-04-14 15:14:15,693 - INFO -   Chunk 1/7: rows 0–500,000 → 500,000 labelled  (benign=249,739  malware=250,261)
+2026-04-14 15:15:46,476 - INFO -   Chunk 2/7: rows 500,000–1,000,000 → 500,000 labelled  (benign=250,663  malware=249,337)
+2026-04-14 15:17:31,896 - INFO -   Chunk 3/7: rows 1,000,000–1,500,000 → 500,000 labelled  (benign=249,598  malware=250,402)
+2026-04-14 15:19:08,341 - INFO -   Chunk 4/7: rows 1,500,000–2,000,000 → 500,000 labelled  (benign=250,403  malware=249,597)
+2026-04-14 15:20:31,528 - INFO -   Chunk 5/7: rows 2,000,000–2,500,000 → 500,000 labelled  (benign=250,413  malware=249,587)
+2026-04-14 15:21:47,599 - INFO -   Chunk 6/7: rows 2,500,000–3,000,000 → 500,000 labelled  (benign=249,184  malware=250,816)
+2026-04-14 15:23:01,886 - INFO -   Chunk 7/7: rows 3,000,000–3,120,000 → 120,000 labelled  (benign=60,000  malware=60,000)
+2026-04-14 15:23:37,322 - INFO -   LGB full-dataset test accuracy: 0.902433
+2026-04-14 15:23:37,359 - INFO -   Saved lightgbm_classifier.txt
+2026-04-14 15:23:37,362 - INFO - 
+── XGBoost full retrain ──
+2026-04-14 15:23:48,324 - INFO -   Chunk 1/7: rows 0–500,000 → 500,000 labelled  (benign=249,739  malware=250,261)

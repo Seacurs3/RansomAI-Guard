@@ -1,0 +1,315 @@
+================================================================
+    RansomGuard Email Shield - System Architecture Document
+                    Version 2.0 | February 2026
+================================================================
+
+
+----------------------------------------------------------------
+1. OVERVIEW
+----------------------------------------------------------------
+RansomGuard Email Shield is a pre-execution ransomware detection
+system that operates as a unified SMTP gateway. It intercepts
+incoming emails, scans attachments using static analysis and
+machine learning, and blocks malicious files before they reach
+users. The system runs two tightly integrated components in a
+single process: an SMTP Gateway (the Guard) and a Flask REST
+API (the Brain).
+
+
+----------------------------------------------------------------
+2. SYSTEM ARCHITECTURE
+----------------------------------------------------------------
+The application runs both components simultaneously using
+Python's threading module. The Flask API starts in a background
+daemon thread, while the SMTP server runs on the main thread
+using asyncio. The two components communicate over localhost
+HTTP, keeping them loosely coupled.
+
+ENTRY POINT AND STARTUP SEQUENCE
+---------------------------------
+When CurrentGatewayVersion.py is launched, the following
+initialization occurs in order:
+
+  1. The quarantine directory is created at ./quarantine if it
+     does not already exist
+  2. StaticAnalyzer, RansomwareClassifier, and DecisionEngine
+     are instantiated
+  3. The ML model is loaded from ./models/ransomware_model.pkl
+     — if this fails, the system falls back to static analysis
+     only
+  4. Flask starts in a daemon thread on 127.0.0.1:5000
+  5. The SMTP gateway starts on 0.0.0.0:10025 and runs
+     indefinitely
+
+
+----------------------------------------------------------------
+3. COMPONENT 1: SMTP GATEWAY (THE GUARD)
+----------------------------------------------------------------
+The gateway listens on port 10025 for incoming SMTP connections
+using the aiosmtpd library. It is the first line of defence —
+every email passes through here before any deeper analysis.
+
+HOW IT WORKS
+-------------
+When an email arrives, the async handle_DATA method is
+triggered. It parses the raw SMTP envelope bytes into a
+structured email object using Python's built-in email library,
+then walks every MIME part looking for attachments. For each
+attachment found:
+
+  - Checks the file size against the 10 MB limit — oversized
+    files are rejected immediately with SMTP 554
+  - Sends the attachment to the Brain API via HTTP POST to
+    http://127.0.0.1:5000/api/direct-scan using requests
+  - Reads the JSON verdict — if BLOCK is returned, the email
+    is rejected with SMTP 554
+  - If the Brain is unreachable or errors, returns SMTP 451
+    (temporary failure) — never allows the email through
+  - If all attachments pass, returns 250 OK and the email
+    is delivered
+
+SMTP RESPONSE CODES
+--------------------
+  250 OK       - All attachments passed analysis
+  554          - Malicious attachment detected or file too large
+  451          - Brain API unreachable or scan error
+
+
+----------------------------------------------------------------
+4. COMPONENT 2: FLASK API (THE BRAIN)
+----------------------------------------------------------------
+The Brain runs as a REST API on port 5000, bound to localhost
+only (127.0.0.1) so it cannot be reached from outside the
+machine. It exposes a single endpoint that orchestrates the
+full analysis pipeline.
+
+ENDPOINT: POST /api/direct-scan
+---------------------------------
+Accepts a multipart file upload and returns a JSON verdict.
+The analysis pipeline runs in the following order:
+
+  STEP 1 - SAVE TO DISK
+  The uploaded file is written to a temporary file using
+  Python's tempfile module. This is required because the
+  StaticAnalyzer operates on file paths rather than raw bytes.
+  The temp file is always deleted in a finally block after
+  analysis, regardless of success or failure.
+
+  STEP 2 - STATIC ANALYSIS
+  StaticAnalyzer.analyze_file() examines the file without
+  executing it. It extracts:
+    - Shannon entropy (0-8 scale) — values above 7.0 indicate
+      encryption or packing
+    - PE section count and names for Windows executables
+    - Import table and suspicious API extraction
+    - Packing and obfuscation detection
+    - Ransomware keyword strings (encrypt, decrypt, ransom,
+      bitcoin, wallet, payment, unlock, restore, recover, key)
+
+  STEP 3 - ML CLASSIFICATION
+  If a trained model is loaded, RansomwareClassifier.predict()
+  takes the 13 features prepared from static analysis and
+  returns a ransomware probability and confidence score between
+  0 and 1. If no model is available, confidence defaults to 0
+  and the label is set to unknown.
+
+  STEP 4 - DECISION
+  DecisionEngine.evaluate() combines static analysis results,
+  ML prediction, and filename metadata into a final risk score
+  using the following weighted formula:
+
+    ML Probability        35%
+    Entropy Score         15%
+    Packing Detection     15%
+    Suspicious APIs       15%
+    Extension Risk        10%
+    Suspicious Strings     5%
+    File Size Anomaly      5%
+    -------------------------
+    Total Risk Score      0.0 - 1.0
+
+  STEP 5 - DECISION THRESHOLDS
+    >= 0.90            BLOCK       High confidence threat
+    0.70 - 0.89        QUARANTINE  Suspicious, needs review
+    0.50 - 0.69        WARN        Potentially suspicious
+    < 0.50             ALLOW       Appears safe
+
+  Critical overrides that bypass normal thresholds:
+    - Entropy above 7.8 (extremely high)
+    - Packed file with 8 or more suspicious APIs
+    - ML confidence above 95%
+
+  STEP 6 - EXCEL LOGGING
+  Every decision is written to an Excel spreadsheet via
+  excel_logger.log_decision(). Fields recorded:
+    - Filename, verdict, risk score, confidence score
+    - Entropy value, suspicious API count, packing status
+    - Human-readable reason for the decision
+
+
+----------------------------------------------------------------
+5. INTELLIGENCE MODULES
+----------------------------------------------------------------
+  static_analyzer.py    File property extraction without
+                        execution
+  ml_classifier.py      Random Forest ML prediction using
+                        13 features
+  decision_engine.py    Multi-factor risk scoring and verdict
+  excel_logger.py       Audit trail logging to Excel
+
+
+----------------------------------------------------------------
+6. DATA FLOW
+----------------------------------------------------------------
+  1.  Email arrives at SMTP gateway on port 10025
+  2.  Gateway parses MIME parts and extracts each attachment
+  3.  File size is checked — oversized files rejected
+  4.  Attachment is POSTed to Brain API on port 5000
+  5.  Brain saves attachment to a temporary file on disk
+  6.  StaticAnalyzer reads and inspects the file (no execution)
+  7.  RansomwareClassifier runs ML prediction on 13 features
+  8.  DecisionEngine calculates weighted risk score and verdict
+  9.  Decision is logged to Excel spreadsheet
+  10. JSON verdict is returned to the Gateway
+  11. Gateway rejects email (BLOCK) or passes it through
+  12. Temporary file is deleted
+
+
+----------------------------------------------------------------
+7. FILE SYSTEM STRUCTURE
+----------------------------------------------------------------
+  ransomguard/
+  ├── CurrentGatewayVersion.py     Main entry point
+  ├── excel_logger.py              Excel audit log writer
+  ├── train_model.py               ML model training script
+  ├── setup.sh                     Automated Linux setup script
+  │
+  ├── modules/
+  │   ├── static_analyzer.py       File property extraction
+  │   ├── ml_classifier.py         Random Forest classifier
+  │   └── decision_engine.py       Risk scoring and verdict
+  │
+  ├── models/
+  │   ├── ransomware_model.pkl     Serialized ML model
+  │   └── scaler.pkl               Feature scaler
+  │
+  ├── quarantine/                  Extracted attachments
+  ├── logs/
+  │   └── ransomguard.log          Application log
+  │
+  └── venv/                        Python virtual environment
+
+
+----------------------------------------------------------------
+8. ENVIRONMENT SETUP
+----------------------------------------------------------------
+VIRTUAL ENVIRONMENT
+--------------------
+The project uses a Python virtual environment (venv) to isolate
+all dependencies from the host system. The venv lives in the
+venv/ folder and contains its own Python interpreter and
+installed packages. This ensures flask, aiosmtpd, scikit-learn,
+and openpyxl do not conflict with other Python projects on the
+same machine.
+
+AUTOMATED SETUP (setup.sh)
+----------------------------
+The setup.sh script handles the full first-time installation
+on Linux/Ubuntu. Steps performed:
+
+  1. Checks Python 3 is installed and installs python3-venv
+     via apt if missing
+  2. Creates the venv at venv/ or reuses an existing one
+  3. Activates the venv and upgrades pip
+  4. Installs aiosmtpd and openpyxl explicitly, then installs
+     remaining packages from requirements.txt or falls back to
+     installing core packages manually
+  5. Verifies aiosmtpd and openpyxl can be imported and
+     force-reinstalls if either fails
+  6. Runs train_model.py to generate the ML model files
+  7. Runs excel_logger.py to create the initial Excel log
+  8. Adds venv auto-activation to ~/.bashrc so new terminals
+     activate the venv automatically
+
+DEPENDENCIES
+-------------
+  flask          Brain REST API
+  aiosmtpd       Async SMTP gateway server
+  requests       Gateway HTTP calls to Brain
+  scikit-learn   Random Forest ML model
+  numpy          Feature vector computation
+  joblib         Model serialization (.pkl files)
+  openpyxl       Excel audit log writing
+
+
+----------------------------------------------------------------
+9. SECURITY CONSIDERATIONS
+----------------------------------------------------------------
+CURRENT IMPLEMENTATION
+-----------------------
+  - Files are never executed — the static analyzer only reads
+    and inspects file bytes
+  - The Brain API is bound to 127.0.0.1 only, making it
+    unreachable from outside the host machine
+  - Temporary files are always deleted after analysis via a
+    finally block, regardless of errors
+  - On any internal analysis error, the default verdict is
+    BLOCK rather than ALLOW
+  - On Brain unavailability, the gateway returns SMTP 451
+    rather than bypassing security
+  - Attachment size is capped at 10 MB before any analysis
+
+KNOWN LIMITATIONS
+------------------
+  - The Flask API has no authentication — any process on the
+    same host can POST files to port 5000 directly, bypassing
+    the SMTP gateway
+  - Temporary files are written to the host filesystem, meaning
+    a parsing vulnerability in the static analyzer could
+    potentially be exploited before deletion
+  - The quarantine directory grows without an automatic size
+    limit
+  - The ML model was trained on 250 synthetic samples and may
+    not generalise well to novel ransomware variants
+
+
+----------------------------------------------------------------
+10. PERFORMANCE CHARACTERISTICS
+----------------------------------------------------------------
+  Under 1 MB        0.1 - 0.5 seconds per scan
+  1 MB - 10 MB      0.5 - 2 seconds per scan
+  10 MB - 50 MB     2 - 5 seconds per scan
+
+  Gateway HTTP timeout:     60 seconds per request
+  Single instance capacity: 100 - 1000 emails per hour
+
+  The analysis pipeline is single-threaded. Parallel processing
+  via worker queues would be required for higher throughput.
+
+
+----------------------------------------------------------------
+11. LOGGING
+----------------------------------------------------------------
+APPLICATION LOG (ransomguard.log)
+-----------------------------------
+A centralized logger named RansomGuard writes timestamped
+messages in the format:
+
+  timestamp | level | name | message
+
+Logs are written to both the console and ransomguard.log
+simultaneously. Key events logged: every attachment intercepted,
+every BLOCK decision, analysis errors, and startup confirmation
+of each component.
+
+EXCEL AUDIT LOG
+----------------
+Every scan decision is appended to an Excel spreadsheet by
+excel_logger.py. Each row contains: filename, verdict, risk
+score, ML confidence, entropy, suspicious API count, packing
+status, and the human-readable reason for the decision.
+
+
+================================================================
+    RansomGuard System Architecture | Version 2.0 | Feb 2026
+================================================================

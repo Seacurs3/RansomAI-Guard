@@ -1,0 +1,88 @@
+2026-04-06 20:15:40,448 - INFO - Loading via memmap of .dat files (memory-efficient) …
+2026-04-06 20:15:40,448 - INFO -   Train memmap: 3,120,000 rows × 2568 features
+2026-04-06 20:15:40,448 - INFO -   Test  memmap: 720,000 rows × 2568 features
+2026-04-06 20:15:40,457 - INFO -   Labelled samples: 3,840,000 (train=3,120,000, test=720,000)
+2026-04-06 20:15:40,517 - INFO -   Subsampled to 800,000 samples (train=650,000, test=150,000)
+2026-04-06 20:16:01,952 - INFO - EMBER2024 loaded — 400,547 benign | 399,453 malware
+2026-04-06 20:16:04,410 - INFO - RansomwareClassifier (EMBER2024 thrember 2568-dim, binary) initialised
+2026-04-06 20:16:04,411 - INFO - Training on 640,000 samples × 2568 features
+2026-04-06 20:16:04,411 - INFO - Train distribution: {'Benign': 320438, 'Malware': 319562}
+2026-04-06 20:42:13,024 - INFO - CV macro-F1: 0.9745 (+/- 0.0010)
+2026-04-06 20:42:15,424 - INFO - Test accuracy: 0.9764
+2026-04-06 20:42:15,558 - INFO - 
+Classification Report:
+              precision    recall  f1-score   support
+
+      Benign       0.97      0.98      0.98     80109
+     Malware       0.98      0.97      0.98     79891
+
+    accuracy                           0.98    160000
+   macro avg       0.98      0.98      0.98    160000
+weighted avg       0.98      0.98      0.98    160000
+
+2026-04-06 20:42:15,575 - INFO - 
+Confusion Matrix:
+[[78631  1478]
+ [ 2299 77592]]
+2026-04-06 20:42:15,742 - INFO - Top feature importances (by EMBER2024 vector index):
+2026-04-06 20:42:15,742 - INFO -    1. index=722    importance=0.02658
+2026-04-06 20:42:15,742 - INFO -    2. index=739    importance=0.02517
+2026-04-06 20:42:15,742 - INFO -    3. index=2477   importance=0.02151
+2026-04-06 20:42:15,742 - INFO -    4. index=2472   importance=0.01965
+2026-04-06 20:42:15,742 - INFO -    5. index=2413   importance=0.01927
+2026-04-06 20:42:15,742 - INFO -    6. index=2414   importance=0.01856
+2026-04-06 20:42:15,742 - INFO -    7. index=2547   importance=0.01665
+2026-04-06 20:42:15,742 - INFO -    8. index=2478   importance=0.01559
+2026-04-06 20:42:15,742 - INFO -    9. index=2418   importance=0.01370
+2026-04-06 20:42:15,742 - INFO -   10. index=745    importance=0.01290
+2026-04-06 20:42:15,742 - INFO -   11. index=2405   importance=0.01206
+2026-04-06 20:42:15,742 - INFO -   12. index=2276   importance=0.01147
+2026-04-06 20:42:15,742 - INFO -   13. index=724    importance=0.01115
+2026-04-06 20:42:15,742 - INFO -   14. index=993    importance=0.01093
+2026-04-06 20:42:15,742 - INFO -   15. index=743    importance=0.01006
+2026-04-06 20:42:15,742 - INFO - ✓ Training complete
+2026-04-06 20:42:16,145 - INFO - ✓ Model  → models/ransomware_classifier.pkl
+2026-04-06 20:42:16,146 - INFO - ✓ Scaler → models/feature_scaler.pkl
+2026-04-06 20:42:16,148 - INFO - ✓ Meta   → models/ransomware_classifier_meta.json
+=================================================================
+  RansomGuard — Model Training (EMBER2024 thrember 2568-dim)
+=================================================================
+
+Loading EMBER2024 dataset …
+  Dir: data/ember2024
+  Max samples: 800,000
+
+✓ 800,000 samples loaded | 2568 features each
+  Feature format: EMBER2024 thrember 2568-dim vector
+  Dataset:
+    Benign      :  400,547  (50.1%)
+    Malware     :  399,453  (49.9%)
+
+Splitting 80% train / 20% test (stratified) …
+  Train: 640,000   Test: 160,000
+
+Training RandomForest classifier …
+-----------------------------------------------------------------
+-----------------------------------------------------------------
+
+Saving model …
+
+=================================================================
+  ✓ Training complete!
+=================================================================
+
+  Data source    : EMBER2024
+  Feature format : EMBER2024 thrember 2568-dim
+
+  Files written:
+    models/ransomware_classifier.pkl
+    models/feature_scaler.pkl
+    models/ransomware_classifier_meta.json
+
+  Classes:
+    0 → Benign
+    1 → Malware
+
+  Run the application:
+    python app.py
+

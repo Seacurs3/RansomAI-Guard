@@ -1,0 +1,3 @@
+This is a normal text document.
+It contains regular text content.
+This should be allowed by the system.

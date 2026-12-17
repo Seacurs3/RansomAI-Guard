@@ -1,0 +1,131 @@
+================================================================
+         RANSOMGUARD UNIFIED SHIELD - CODE EXPLANATION
+================================================================
+
+OVERVIEW
+--------
+RansomGuard is a ransomware detection gateway that sits in front of
+an email server. It intercepts incoming emails, scans attachments for
+signs of ransomware using static analysis and machine learning, and
+blocks malicious files before they reach users. The application has
+two main components that run simultaneously: an SMTP Gateway (the
+"Guard") and a Flask REST API (the "Brain").
+
+
+HOW IT STARTS
+-------------
+When the script is run, the entry point at the bottom performs three
+setup steps:
+
+1. The quarantine directory is created if it doesn't already exist.
+2. The three intelligence modules (StaticAnalyzer, RansomwareClassifier,
+   DecisionEngine) are initialized and the ML model is loaded from disk.
+   If the model fails to load, the app falls back to static analysis only.
+3. Flask is launched in a background daemon thread so it runs alongside
+   the SMTP server without blocking it.
+4. The SMTP gateway is started on port 10025 and runs forever, waiting
+   for incoming email connections.
+
+
+COMPONENT 1: THE SMTP GATEWAY (The Guard)
+-----------------------------------------
+The gateway listens on port 10025 for incoming SMTP connections using
+the aiosmtpd library. When an email arrives, the handle_DATA method is
+triggered asynchronously.
+
+The method parses the raw email bytes into a structured object using
+Python's built-in email library, then walks through every MIME part
+of the message looking for attachments. For each attachment found, it:
+
+  - Checks the file size. If it exceeds 10 MB, the email is rejected
+    immediately with SMTP error code 554.
+  - Sends the attachment to the Brain API via an HTTP POST request to
+    http://127.0.0.1:5000/api/direct-scan using the requests library.
+  - Reads the JSON verdict returned by the Brain. If the verdict is
+    "BLOCK", it rejects the email with SMTP code 554 and logs a warning.
+  - If the Brain is unavailable or returns an error, it returns SMTP
+    code 451 (temporary failure) rather than allowing the email through.
+
+If all attachments pass inspection, it returns "250 OK" and the email
+is delivered normally.
+
+
+COMPONENT 2: THE FLASK API (The Brain)
+---------------------------------------
+The Brain runs as a REST API on port 5000, accessible only on localhost
+(127.0.0.1) so it cannot be reached from outside the machine.
+
+It exposes one endpoint: POST /api/direct-scan
+
+When a file is received, the Brain does the following:
+
+  Step 1 - Save to disk: The uploaded file is written to a temporary
+  file using Python's tempfile module, because the static analyzer
+  requires a file path rather than raw bytes.
+
+  Step 2 - Static Analysis: The StaticAnalyzer examines the file and
+  extracts properties such as entropy (randomness of the file's bytes,
+  which is high in encrypted/packed files), suspicious API calls, and
+  whether the file appears to be packed or obfuscated.
+
+  Step 3 - ML Classification: If a trained ML model is available, the
+  RansomwareClassifier takes the features from static analysis, prepares
+  them into the correct format, and runs a prediction. This returns a
+  label and a confidence score between 0 and 1. If no model is loaded,
+  confidence defaults to 0 and the label is "unknown".
+
+  Step 4 - Decision: The DecisionEngine combines the static analysis
+  results, the ML prediction, and the filename metadata to produce a
+  final verdict. The verdict is either BLOCK or ALLOW, along with a
+  risk score and a human-readable reason.
+
+  Step 5 - Logging: The decision details (filename, verdict, risk score,
+  confidence, entropy, suspicious API count, packing status, and reason)
+  are written to an Excel spreadsheet via the log_decision function for
+  audit and review purposes.
+
+  Step 6 - Response: The verdict, confidence score, and reason are
+  returned as a JSON response to the Gateway.
+
+  Cleanup: The temporary file is always deleted after analysis,
+  regardless of whether an error occurred (handled in a finally block).
+
+
+CONCURRENCY MODEL
+-----------------
+The two components run in the same Python process but in different
+threads. Flask runs in a daemon thread (meaning it will shut down
+automatically if the main thread exits). The SMTP server runs on the
+main thread using asyncio's event loop. They communicate with each
+other over localhost HTTP, keeping the two components loosely coupled
+and independently maintainable.
+
+
+LOGGING
+-------
+A centralized logger named "RansomGuard" is configured at startup to
+write timestamped messages to both the console and a file called
+ransomguard.log. Key events logged include: every email inspection,
+every attachment intercepted, every BLOCK decision, any errors during
+analysis, and the successful startup of each component.
+
+
+FAILURE HANDLING
+----------------
+The system is designed to fail safely. If the Brain encounters an
+internal error during analysis, it returns a BLOCK verdict rather than
+an ALLOW verdict, ensuring that files which cannot be scanned are
+never delivered. If the Brain is unreachable entirely, the Gateway
+returns a temporary SMTP failure code rather than bypassing security.
+
+
+
+Possible improvements
+----------------
+Right now the files are installed on a disk and is a security concern.
+
+Steps to secure the static analysis email gateway:
+
+1. Read-only filesystem via Docker protects the host system
+2. Process isolation per scan via multiprocessing protects concurrent scans from each other
+3. Resource limits on both the container and the child processes cap any denial of service attempts

@@ -1,0 +1,54 @@
+2026-04-14 15:29:20,935 - INFO - Loading via memmap of .dat files (memory-efficient) …
+2026-04-14 15:29:20,935 - INFO -   Train memmap: 3,120,000 rows × 2568 features
+2026-04-14 15:29:20,935 - INFO -   Test  memmap: 720,000 rows × 2568 features
+2026-04-14 15:29:20,951 - INFO -   Labelled samples: 3,840,000 (train=3,120,000, test=720,000)
+2026-04-14 15:29:21,007 - INFO -   Subsampled to 800,000 samples (train=650,000, test=150,000)
+2026-04-14 15:29:43,031 - INFO - EMBER2024 loaded — 400,547 benign | 399,453 malware
+============================================================
+  LightGBM Malware Classifier — EMBER2024 (60/40 split)
+============================================================
+Loading EMBER2024 from: data/ember2024
+Max samples: 800,000
+
+Samples: 800,000  |  Features: 2568
+  Benign: 400,547 (50.1%)
+  Malware: 399,453 (49.9%)
+
+Splitting: 60% train / 40% test (stratified)
+  Train: 480,000   Test: 320,000
+
+Training LightGBM …
+Training until validation scores don't improve for 50 rounds
+[100]	valid_0's binary_error: 0.0273844
+[200]	valid_0's binary_error: 0.0204125
+[300]	valid_0's binary_error: 0.0174312
+[400]	valid_0's binary_error: 0.0157844
+[500]	valid_0's binary_error: 0.0148719
+[600]	valid_0's binary_error: 0.0142313
+[700]	valid_0's binary_error: 0.0137531
+[800]	valid_0's binary_error: 0.0134813
+[900]	valid_0's binary_error: 0.0132719
+[1000]	valid_0's binary_error: 0.0130937
+Did not meet early stopping. Best iteration is:
+[982]	valid_0's binary_error: 0.0130813
+
+============================================================
+  Test Accuracy: 0.9869 (98.69%)
+============================================================
+
+Classification Report:
+              precision    recall  f1-score   support
+
+      Benign       0.98      0.99      0.99    160219
+     Malware       0.99      0.98      0.99    159781
+
+    accuracy                           0.99    320000
+   macro avg       0.99      0.99      0.99    320000
+weighted avg       0.99      0.99      0.99    320000
+
+Confusion Matrix:
+[[158653   1566]
+ [  2620 157161]]
+
+Model saved  → models/lightgbm_classifier.txt
+Meta saved   → models/lightgbm_meta.json

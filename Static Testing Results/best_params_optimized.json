@@ -1,0 +1,62 @@
+{
+  "lgb": {
+    "objective": "binary",
+    "metric": "auc",
+    "verbosity": -1,
+    "n_jobs": -1,
+    "seed": 42,
+    "num_boost_round": 1757,
+    "max_bin": 495,
+    "num_leaves": 534,
+    "learning_rate": 0.02120936045478828,
+    "min_child_samples": 11,
+    "feature_fraction": 0.8262452362725613,
+    "bagging_fraction": 0.7447070264153981,
+    "bagging_freq": 3,
+    "lambda_l1": 0.006984323842281502,
+    "lambda_l2": 0.13907713126486512
+  },
+  "xgb": {
+    "objective": "binary:logistic",
+    "eval_metric": "auc",
+    "tree_method": "hist",
+    "device": "cpu",
+    "nthread": -1,
+    "seed": 42,
+    "num_boost_round": 1251,
+    "max_depth": 7,
+    "eta": 0.048164145309070844,
+    "subsample": 0.7727780074568463,
+    "colsample_bytree": 0.7164916560792167,
+    "gamma": 0.04281516806607749,
+    "min_child_weight": 3,
+    "alpha": 0.002359277035307129,
+    "lambda": 0.005266514841107984
+  },
+  "cb": {
+    "loss_function": "Logloss",
+    "eval_metric": "AUC",
+    "auto_class_weights": "Balanced",
+    "random_seed": 42,
+    "verbose": false,
+    "thread_count": -1,
+    "depth": 8,
+    "learning_rate": 0.17254716573280354,
+    "iterations": 1545,
+    "l2_leaf_reg": 12.374511199743695,
+    "border_count": 93,
+    "bagging_temperature": 0.3119890406724053,
+    "random_strength": 0.38460969962417735,
+    "min_data_in_leaf": 44
+  },
+  "rf": {
+    "n_estimators": 287,
+    "max_depth": null,
+    "max_features": 0.25,
+    "min_samples_leaf": 3,
+    "min_samples_split": 2,
+    "class_weight": "balanced",
+    "random_state": 42,
+    "n_jobs": -1
+  }
+}

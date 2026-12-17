@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RansomGuard — Live Email Gateway</title>
+<style>
+  :root {
+    --bg:#0d1117; --panel:#161b22; --border:#30363d; --txt:#e6edf3; --muted:#8b949e;
+    --allow:#2ea043; --warn:#d29922; --quar:#db6d28; --block:#f85149; --recv:#388bfd; --done:#8b949e;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+         background:var(--bg); color:var(--txt); }
+  header { padding:16px 24px; border-bottom:1px solid var(--border);
+           display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--block); display:inline-block; }
+  .dot.live { background:var(--allow); box-shadow:0 0 8px var(--allow); animation:pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.4;} }
+  .status { color:var(--muted); font-size:13px; }
+  .counts { margin-left:auto; display:flex; gap:18px; font-size:13px; }
+  .counts b { font-weight:600; }
+  .c-email{color:var(--recv);} .c-allow{color:var(--allow);} .c-warn{color:var(--warn);}
+  .c-quar{color:var(--quar);} .c-block{color:var(--block);}
+  #feed { padding:12px 24px; }
+  .row { border:1px solid var(--border); border-left:4px solid var(--done);
+         background:var(--panel); border-radius:6px; padding:10px 14px; margin-bottom:8px;
+         display:grid; grid-template-columns:78px 130px 1fr auto; gap:14px; align-items:center;
+         animation:slidein .25s ease; }
+  @keyframes slidein { from{opacity:0; transform:translateY(-6px);} to{opacity:1; transform:none;} }
+  .row.recv  { border-left-color:var(--recv); }
+  .row.ALLOW { border-left-color:var(--allow); }
+  .row.WARN  { border-left-color:var(--warn); }
+  .row.QUARANTINE { border-left-color:var(--quar); }
+  .row.BLOCK { border-left-color:var(--block); }
+  .row.done  { border-left-color:var(--done); opacity:.85; }
+  .ts { color:var(--muted); font-size:12px; }
+  .tag { font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;
+         text-align:center; letter-spacing:.5px; }
+  .tag.recv{background:rgba(56,139,253,.15); color:var(--recv);}
+  .tag.ALLOW{background:rgba(46,160,67,.15); color:var(--allow);}
+  .tag.WARN{background:rgba(210,153,34,.15); color:var(--warn);}
+  .tag.QUARANTINE{background:rgba(219,109,40,.15); color:var(--quar);}
+  .tag.BLOCK{background:rgba(248,81,73,.15); color:var(--block);}
+  .tag.done{background:rgba(139,148,158,.15); color:var(--done);}
+  .msg { overflow:hidden; text-overflow:ellipsis; }
+  .msg .file { font-weight:600; }
+  .msg .meta { color:var(--muted); font-size:12px; margin-top:2px; }
+  .conf { font-size:12px; color:var(--muted); white-space:nowrap; }
+  .empty { color:var(--muted); padding:40px; text-align:center; }
+</style>
+</head>
+<body>
+  <header>
+    <span class="dot" id="dot"></span>
+    <h1>🛡️ RansomGuard — Live Email Gateway</h1>
+    <span class="status" id="status">connecting…</span>
+    <div class="counts">
+      <span class="c-email">emails <b id="n-email">0</b></span>
+      <span class="c-allow">allow <b id="n-allow">0</b></span>
+      <span class="c-warn">warn <b id="n-warn">0</b></span>
+      <span class="c-quar">quar <b id="n-quar">0</b></span>
+      <span class="c-block">block <b id="n-block">0</b></span>
+    </div>
+  </header>
+  <div id="feed"><div class="empty" id="empty">Waiting for email traffic… send a message through the gateway to see it here.</div></div>
+
+<script>
+const feed = document.getElementById('feed');
+const empty = document.getElementById('empty');
+const counts = { email:0, ALLOW:0, WARN:0, QUARANTINE:0, BLOCK:0 };
+const seen = new Set();
+
+function bump(key){ const el=document.getElementById('n-'+key.toLowerCase()); if(el) el.textContent=++counts[key]; }
+
+function render(evt){
+  if(seen.has(evt.seq)) return;
+  seen.add(evt.seq);
+  if(empty) empty.remove();
+
+  const row = document.createElement('div');
+  let tagClass, tagText, msgHtml, conf='';
+
+  if(evt.type === 'email_received'){
+    bump('email');
+    row.className = 'row recv';
+    tagClass='recv'; tagText='EMAIL IN';
+    msgHtml = `<div class="file">${esc(evt.subject||'(no subject)')}</div>
+               <div class="meta">from ${esc(evt.mail_from||'?')} → ${esc(evt.rcpt_tos||'?')} · ${evt.attachments} attachment(s)</div>`;
+  } else if(evt.type === 'attachment_scanned'){
+    if(counts[evt.verdict]!==undefined) bump(evt.verdict);
+    row.className = 'row ' + evt.verdict;
+    tagClass=evt.verdict; tagText=evt.verdict;
+    msgHtml = `<div class="file">📎 ${esc(evt.filename)}</div>
+               <div class="meta">${(evt.size||0).toLocaleString()} bytes · ${esc(evt.label||'')} · ${esc(evt.reason||'')}</div>`;
+    if(evt.confidence!=null) conf = `conf ${(evt.confidence*100).toFixed(1)}%`;
+  } else if(evt.type === 'email_done'){
+    row.className = 'row done';
+    tagClass='done'; tagText=evt.outcome||'DONE';
+    msgHtml = `<div class="file">${esc(evt.summary||'inspection complete')}</div>
+               <div class="meta">${esc(evt.detail||'')}</div>`;
+  } else { return; }
+
+  row.innerHTML = `<span class="ts">${evt.ts}</span>
+                   <span class="tag ${tagClass}">${tagText}</span>
+                   <div class="msg">${msgHtml}</div>
+                   <span class="conf">${conf}</span>`;
+  feed.prepend(row);
+  while(feed.children.length > 300) feed.lastChild.remove();
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function connect(){
+  const es = new EventSource('/events');
+  const dot=document.getElementById('dot'), status=document.getElementById('status');
+  es.onopen   = () => { dot.classList.add('live'); status.textContent='● live — listening for emails'; };
+  es.onmessage= e => { try{ render(JSON.parse(e.data)); }catch(_){} };
+  es.onerror  = () => { dot.classList.remove('live'); status.textContent='reconnecting…'; };
+}
+connect();
+</script>
+</body>
+</html>

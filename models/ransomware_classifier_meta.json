@@ -1,0 +1,19 @@
+{
+  "model": "RandomForest",
+  "split": "80/20",
+  "train_size": 1120000,
+  "test_size": 280000,
+  "n_estimators": 287,
+  "train_time_sec": 23857.67,
+  "feature_size": 2568,
+  "feature_format": "EMBER2024_thrember_v3",
+  "label_names": {
+    "0": "Benign",
+    "1": "Malware"
+  },
+  "accuracy": 0.987654,
+  "f1_macro": 0.987653,
+  "precision": 0.987673,
+  "recall": 0.987652,
+  "auc_roc": 0.999009
+}

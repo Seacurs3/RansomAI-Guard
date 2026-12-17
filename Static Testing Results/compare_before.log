@@ -1,0 +1,58 @@
+=================================================================
+  Model Comparison — EMBER2024 Test Set
+=================================================================
+
+Loading test data …
+  Loading 720,000 test samples into RAM …
+  720,000 samples — benign: 360,000  malware: 360,000
+
+── Random Forest ──
+  Model size : 394.850677 MB
+  Predicting on 720,000 samples …
+  Accuracy        : 0.980800
+  Benign accuracy : 0.989217
+  Malware accuracy: 0.972383
+  Pred time       : 11.125167 s  (0.015452 ms/sample)
+  Throughput      : 64,718 samples/sec
+  Peak memory     : 7405.28358 MB
+
+── LightGBM ──
+  Model size : 13.495115 MB
+  Predicting on 720,000 samples …
+  Accuracy        : 0.989533
+  Benign accuracy : 0.994056
+  Malware accuracy: 0.985011
+  Pred time       : 2.950414 s  (0.004098 ms/sample)
+  Throughput      : 244,034 samples/sec
+  Peak memory     : 8.249576 MB
+
+── XGBoost ──
+  Model size : 9.382301 MB
+  Predicting on 720,000 samples …
+  Accuracy        : 0.988644
+  Benign accuracy : 0.993633
+  Malware accuracy: 0.983656
+  Pred time       : 7.118758 s  (0.009887 ms/sample)
+  Throughput      : 101,141 samples/sec
+  Peak memory     : 8.258758 MB
+
+── CatBoost ──
+  Model size : 2.118782 MB
+  Predicting on 720,000 samples …
+  Accuracy        : 0.980303
+  Benign accuracy : 0.987872
+  Malware accuracy: 0.972733
+  Pred time       : 2.364639 s  (0.003284 ms/sample)
+  Throughput      : 304,486 samples/sec
+  Peak memory     : 10.990524 MB
+
+Results saved → results/model_comparison.csv
+
+==========================================================================================
+  Model                Accuracy       Benign      Malware    Time(s)   Speed(s/s)
+==========================================================================================
+  LightGBM             0.989533     0.994056     0.985011      2.950      244,034
+  XGBoost              0.988644     0.993633     0.983656      7.119      101,141
+  Random Forest        0.980800     0.989217     0.972383     11.125       64,718
+  CatBoost             0.980303     0.987872     0.972733      2.365      304,486
+==========================================================================================

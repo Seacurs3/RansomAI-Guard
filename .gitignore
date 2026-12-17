@@ -1,0 +1,50 @@
+# ── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# ── Virtual environments ─────────────────────────────────────────────────────
+venv/
+.venv/
+env/
+
+# ── Secrets / local config ───────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ── Runtime logs & audit output ──────────────────────────────────────────────
+# All of logs/ is machine-local output. Authoritative training metrics live in
+# "Static Testing Results/" (training_summary.json, model_comparison.csv).
+ransomguard.log
+setup_output.log
+logs/*
+!logs/.gitkeep
+*.xlsx
+
+# ── Quarantined attachment bytes (never commit captured samples) ─────────────
+quarantine/*
+!quarantine/.gitkeep
+
+# ── Training artefacts ───────────────────────────────────────────────────────
+catboost_info/
+*.optuna.db
+
+# ── Large models (regenerate via Static Model Training/) ─────────────────────
+# models/catboost_classifier.cbm is intentionally shipped — see README §2.
+models/*.pkl
+models/lightgbm_classifier.txt
+models/*.joblib
+
+# ── Generated test fixtures ──────────────────────────────────────────────────
+# Recreate with: dd if=/dev/zero of=test_files/large_file.bin bs=1M count=5
+test_files/large_file.bin
+
+# ── Editor / OS ──────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+.DS_Store

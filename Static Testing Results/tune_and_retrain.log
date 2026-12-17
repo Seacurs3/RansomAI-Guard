@@ -1,0 +1,14 @@
+2026-04-14 14:32:03,058 - INFO - Loading 400,000 tuning samples …
+2026-04-14 14:32:15,131 - INFO -   Sample loaded: 400,000 rows  benign=200,501  malware=199,499
+2026-04-14 14:32:15,268 - INFO -   Tuning train: 320,000  val: 80,000
+2026-04-14 14:32:15,268 - INFO - Tuning LightGBM …
+2026-04-14 14:34:03,984 - INFO -   LGB  num_leaves=127 lr=0.05               val_acc=0.974825
+2026-04-14 14:36:56,243 - INFO -   LGB  num_leaves=255 lr=0.05               val_acc=0.975537
+2026-04-14 14:39:48,651 - INFO -   LGB  num_leaves=255 lr=0.03               val_acc=0.974862
+2026-04-14 14:41:55,400 - INFO -   LGB  num_leaves=127 l1=0.1 l2=0.1         val_acc=0.974975
+2026-04-14 14:46:01,133 - INFO -   LGB  num_leaves=511 lr=0.03               val_acc=0.975237
+2026-04-14 14:46:01,133 - INFO -   Best LGB config: num_leaves=255 lr=0.05  acc=0.975537
+2026-04-14 14:46:01,146 - INFO - Tuning XGBoost …
+2026-04-14 14:51:03,753 - INFO -   XGB  depth=8  eta=0.05                    val_acc=0.972788
+2026-04-14 14:57:36,347 - INFO -   XGB  depth=10 eta=0.05                    val_acc=0.974450
+2026-04-14 15:02:47,508 - INFO -   XGB  depth=8  eta=0.03 gamma=0.1          val_acc=0.969487

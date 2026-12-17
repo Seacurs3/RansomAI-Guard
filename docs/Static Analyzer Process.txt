@@ -1,0 +1,15 @@
+What The Static Analyzer Does
+
+Entropy Calculation: Reads the raw bytes of the files and measures the randomness of the bytes, malicious files usually read 7.0-8.0 on entropy scores, but some legitimate files can also score within here which is why PE analysis is important. 
+
+PE Analysis: On .exe, .dll, .sys, or .scr files it reads the structure of the file, calculates entropy per section, checks the Windows APIs the file calls, and compares section names against known packer signatures. 
+
+Packing Detection: This section does 3 checks. Any section with entropy above 7.2, known packer section names, or fewer than 3 imports. If any of these is true then is_packed = True
+
+Suspicious API extraction: Scans the import table for API names across six categories: crypto, file ops, registry, memory, process injection, and network. It does substring matching and returns the list of suspicious APIs with more matching being more suspicious. 
+
+String Scanning: Walks raw bytes by extracting printable ASCII sequences 4 or more characters and checks them against 15 ransomware keywords like encrypt, bitcoin, wallet, ransom, etc. 
+
+Hashing: Hashes the files in MD5 and SHA256 but does not currently look up the file in a database
+
+These are then forwarded to the ML model for further analysis.
