@@ -355,3 +355,13 @@ own package lists and do not read `requirements.txt`.
 
 For the experiments behind the model in `models/`, see
 **`README_STATIC_CLASSIFIER.md`**.
+
+---
+
+## License
+
+Copyright (c) 2026, The University of North Carolina Wilmington.
+All rights reserved.
+
+Distributed under the 3-clause BSD License - see [`LICENSE`](LICENSE) for the
+full text.
