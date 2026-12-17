@@ -1,8 +1,10 @@
 # RansomGuard Email Gateway
 
+A research project of The University of North Carolina Wilmington.
+
 Pre-execution ransomware shield for SMTP. Intercepts every inbound email,
-extracts each attachment, runs a static + threat-intel + ML pipeline against
-it, and either delivers, quarantines, or rejects the message.
+extracts each attachment, runs a static-analysis + ML pipeline against it, and
+either delivers, quarantines, or rejects the message.
 
 The gateway lives in **`EmailGatewayMain.py`** and bundles two services into a
 single process:
